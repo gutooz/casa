@@ -1,26 +1,162 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-creme: #f6f4f3;
+  --color-creme-fundo: #efebe7;
+  --color-marrom: #705532;
+  --color-marrom-claro: #8d7150;
+  --color-tan: #b99a85;
+  --color-tan-claro: #cbb6a4;
+  --color-linha: #e2d9d0;
+
+  --font-script: var(--fonte-script);
+  --font-display: var(--fonte-display);
+  --font-corpo: var(--fonte-corpo);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-creme);
+  color: var(--color-marrom);
+  font-family: var(--fonte-corpo), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- tipografia do convite ---------- */
+
+/* Script fluido: "Chá de casa nova", "Bem vindo ao início do nosso lar!" */
+.script {
+  font-family: var(--fonte-script), cursive;
+  color: var(--color-marrom);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+/* Display desenhado à mão: "Programação do dia:", "Como fazer parte?" */
+.display {
+  font-family: var(--fonte-display), cursive;
+  font-weight: 700;
+  color: var(--color-marrom);
+  letter-spacing: 0.02em;
+}
+
+/* Corpo em caixa alta espaçada, tom areia */
+.corpo-alta {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 300;
+  color: var(--color-tan);
+  line-height: 1.75;
+}
+
+.rotulo {
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-weight: 400;
+  font-size: 0.7rem;
+  color: var(--color-tan);
+}
+
+/* ---------- animações ---------- */
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.surgir {
+  animation: surgir 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes revelar {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.revelar {
+  animation: revelar 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surgir,
+  .revelar {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------- formulários ---------- */
+
+.campo {
+  width: 100%;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-linha);
+  padding: 0.6rem 0.15rem;
+  color: var(--color-marrom);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.campo:focus {
+  border-bottom-color: var(--color-tan);
+}
+
+.campo::placeholder {
+  color: var(--color-tan-claro);
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--color-marrom);
+  color: var(--color-creme);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.72rem;
+  padding: 0.95rem 2.2rem;
+  border-radius: 999px;
+  transition: background-color 0.2s, transform 0.2s;
+}
+
+.botao:hover {
+  background-color: var(--color-marrom-claro);
+  transform: translateY(-1px);
+}
+
+.botao:disabled {
+  opacity: 0.55;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.botao-vazado {
+  background-color: transparent;
+  color: var(--color-marrom);
+  border: 1px solid var(--color-linha);
+}
+
+.botao-vazado:hover {
+  background-color: #fff;
+  border-color: var(--color-tan);
 }

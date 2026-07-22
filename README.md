@@ -1,36 +1,138 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Chá de Casa Nova · Gustavo & Beatriz
 
-## Getting Started
+Site de convite com confirmação de presença e **sorteio de presentes**: cada
+convidado que confirma recebe na hora um item da lista cadastrada pelos noivos.
 
-First, run the development server:
+A identidade visual (cores, tipografia, ilustrações de utensílios e a arte dos
+noivos) foi extraída do PDF original do convite — os recortes estão em
+`public/arte/`.
+
+Stack: **Next.js 16** (App Router) · **React 19** · **Tailwind v4** ·
+**Postgres** · pronto para a **Vercel**.
+
+## Rodando local
+
+Precisa de um Postgres. O mais rápido é subir um em docker:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker run -d --name cha-pg \
+  -e POSTGRES_PASSWORD=cha -e POSTGRES_USER=cha -e POSTGRES_DB=cha \
+  -p 55432:5432 postgres:17-alpine
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Depois:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env.local    # já vem apontando para o docker acima
+npm install
+npm run dev                   # http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+As tabelas são criadas sozinhas na primeira consulta — não há passo de migração.
 
-## Learn More
+Outros comandos:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run build                 # build de produção
+npm start                     # sobe o build
+npm run lint
+npm run testar                # fluxo ponta a ponta (precisa do servidor no ar)
+npm run testar:concorrencia   # confirma que o sorteio não estoura o estoque
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Páginas
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Rota                 | O que é                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `/`                  | O convite: capa, boas-vindas, programação, paleta, inspiração, como fazer parte, Pix e o fecho |
+| `/confirmar`         | Formulário de confirmação de presença                                                          |
+| `/presente/[codigo]` | Revelação do presente sorteado — link permanente do convidado                                  |
+| `/admin/login`       | Entrada da área dos noivos                                                                     |
+| `/admin`             | Cadastro dos presentes e lista de confirmados                                                   |
 
-## Deploy on Vercel
+## Área dos noivos
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Login definido por variáveis de ambiente (`ADMIN_EMAIL` / `ADMIN_SENHA`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+No painel dá para cadastrar, editar e excluir presentes (nome, descrição, link
+da loja, imagem e **quantas unidades** entram no sorteio), acompanhar quem
+confirmou, abrir o link de presente de cada convidado, sortear de novo ou
+remover alguém.
+
+## Como o sorteio funciona
+
+- Cada presente tem uma **quantidade**: quantos convidados podem tirar aquele item.
+- Ao confirmar presença, o sistema sorteia entre os presentes que ainda têm
+  unidade sobrando.
+- A escolha roda dentro de uma transação com `pg_advisory_xact_lock`, que
+  serializa os sorteios. Sem essa trava, confirmações simultâneas distribuem
+  mais unidades do que existem — `npm run testar:concorrencia` demonstra os dois
+  cenários (20 pessoas disputando 3 unidades: com a trava saem exatamente 3).
+- O convidado é identificado pelo **e-mail**: se voltar e se cadastrar de novo,
+  recebe o mesmo presente, nunca um segundo.
+- Se a lista acabar, a confirmação é registrada normalmente e o convidado vê um
+  recado explicando que os presentes já foram todos sorteados. O painel avisa
+  quantos ficaram nessa situação, e o botão **resortear** resolve depois que
+  novos itens forem cadastrados.
+
+## Publicando na Vercel
+
+O projeto é Next.js puro: **não precisa de `vercel.json`**.
+
+**1. Crie o banco.** No painel da Vercel → aba *Storage* → *Marketplace* →
+**Neon** (Postgres). Ao conectar ao projeto, a Vercel injeta `DATABASE_URL`
+automaticamente. Serve qualquer Postgres gerenciado (Supabase, etc.) — basta
+preencher a variável na mão.
+
+> Use sempre a URL **pooled** do provedor (na Neon é o host com `-pooler`; no
+> Supabase é a porta `6543`). Em serverless cada instância abre suas próprias
+> conexões, e a URL direta esgota o limite do banco.
+
+**2. Configure as variáveis** (Settings → Environment Variables):
+
+| Variável                | Valor                                                             |
+| ----------------------- | ----------------------------------------------------------------- |
+| `DATABASE_URL`          | URL pooled do Postgres (a Neon preenche sozinha)                   |
+| `ADMIN_EMAIL`           | `gustavo2912@gmail.com`                                            |
+| `ADMIN_SENHA`           | **uma senha forte** — não deixe `1234` no ar                       |
+| `SESSION_SECRET`        | valor aleatório, mín. 16 caracteres (obrigatório)                  |
+| `NEXT_PUBLIC_PIX_CHAVE` | a chave Pix real dos noivos                                        |
+
+Gere o segredo com:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+**3. Faça o deploy:**
+
+```bash
+npm i -g vercel     # a CLI ainda não está instalada nesta máquina
+vercel link
+vercel env pull     # traz as variáveis para .env.local
+vercel --prod
+```
+
+Ou conecte o repositório no painel da Vercel e cada push publica sozinho.
+
+### Duas coisas importantes antes de publicar
+
+- **`SESSION_SECRET` é obrigatório em produção.** O app se recusa a servir a
+  área administrativa sem ele (`/admin` retorna 500 com a instrução na tela),
+  em vez de cair num segredo conhecido que qualquer pessoa poderia usar para
+  forjar um cookie de admin. O convite público continua funcionando normalmente.
+- **A senha `1234` só serve para testar.** Ela protege o painel que controla a
+  lista de presentes; troque antes de divulgar o link.
+
+## Detalhes técnicos
+
+- **Banco:** Postgres via `pg`. Toda a camada fica em `lib/db.ts` — as funções
+  exportadas são o único ponto de contato com o SQL.
+- **Sessão do admin:** cookie `httpOnly` assinado com HMAC-SHA256, validade de
+  12h, comparação em tempo constante. Cookie forjado é rejeitado (coberto por
+  teste).
+- **Imagens dos presentes:** `next.config.ts` libera qualquer host `https` no
+  otimizador, porque os links vêm de lojas variadas coladas pelos noivos.
+- **Formulários:** o React 19 limpa os campos quando uma action termina; as
+  actions devolvem os valores enviados para reidratar o formulário, senão quem
+  errasse o e-mail perderia tudo que digitou.
