@@ -117,10 +117,12 @@ Ou conecte o repositório no painel da Vercel e cada push publica sozinho.
 
 ### Duas coisas importantes antes de publicar
 
-- **`SESSION_SECRET` é obrigatório em produção.** O app se recusa a servir a
-  área administrativa sem ele (`/admin` retorna 500 com a instrução na tela),
-  em vez de cair num segredo conhecido que qualquer pessoa poderia usar para
-  forjar um cookie de admin. O convite público continua funcionando normalmente.
+- **`SESSION_SECRET` é obrigatório em produção.** Sem ele nenhuma sessão de
+  admin é emitida nem aceita: o login não gera cookie e `/admin` volta para a
+  tela de entrada. É proposital — o contrário seria cair num segredo conhecido,
+  que qualquer pessoa poderia usar para forjar um cookie de administrador.
+  A build e o convite público não são afetados; só a área dos noivos fica
+  bloqueada até a variável ser configurada.
 - **A senha `1234` só serve para testar.** Ela protege o painel que controla a
   lista de presentes; troque antes de divulgar o link.
 

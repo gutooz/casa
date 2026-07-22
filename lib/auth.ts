@@ -8,10 +8,17 @@ const DURACAO_H = 12;
 const EMAIL = (process.env.ADMIN_EMAIL ?? "gustavo2912@gmail.com").toLowerCase();
 const SENHA = process.env.ADMIN_SENHA ?? "1234";
 
-// O segredo assina o cookie de sessão. Um valor conhecido permitiria a
-// qualquer pessoa forjar uma sessão de admin, então em produção ele é
-// obrigatório — só há fallback no desenvolvimento local.
-const SEGREDO = (() => {
+/**
+ * Segredo que assina o cookie de sessão. Um valor conhecido deixaria qualquer
+ * pessoa forjar uma sessão de admin, então em produção ele é obrigatório.
+ *
+ * A checagem é feita no uso, e não na carga do módulo, de propósito: avaliada
+ * na importação ela quebraria o `next build` (que roda com NODE_ENV=production)
+ * e impediria até o convite público de ser publicado. Assim a build passa, o
+ * convite vai ao ar e só a área dos noivos falha — fechada — até a variável
+ * ser configurada.
+ */
+function segredo(): string {
   const definido = process.env.SESSION_SECRET;
   if (definido && definido.length >= 16) return definido;
 
@@ -23,10 +30,10 @@ const SEGREDO = (() => {
     );
   }
   return "segredo-de-desenvolvimento-nao-use-em-producao";
-})();
+}
 
 function assinar(dados: string) {
-  return createHmac("sha256", SEGREDO).update(dados).digest("base64url");
+  return createHmac("sha256", segredo()).update(dados).digest("base64url");
 }
 
 function comparar(a: string, b: string) {
